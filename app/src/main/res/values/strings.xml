@@ -102,8 +102,9 @@
     <string name="report_recent_errors">Recent errors:</string>
     <string name="donate_developers">Donate to developers</string>
     <string name="close">Close</string>
-    <string name="donate_android_author">You can donate to the author of this Android app here</string>
-    <string name="donate_original_author">You can donate to the author of the original idea here</string>
+    <string name="donate_android_author">Support LImpaR Fork</string>
+    <string name="donate_original_author">Support Flowseal, the original project author</string>
+    <string name="donation_alerts" translatable="false">DonationAlerts</string>
     <string name="update_new_tag_title">New tag found</string>
     <string name="update_available_title">Update available</string>
     <string name="update_new_tag_description">GitHub has a newer tag %1$s. It looks like the published release has not caught up yet.</string>

@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.filled.Code
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -104,6 +106,8 @@ private const val DeveloperProfileUrl = "https://github.com/LImpaR1"
 private const val UpstreamAndroidUrl = "https://github.com/amurcanov/tg-ws-proxy-android"
 private const val OriginalProjectUrl = "https://github.com/Flowseal/tg-ws-proxy"
 private const val ProxyReferenceUrl = "https://github.com/Flowseal/tg-ws-proxy/issues/389"
+private const val DonationAlertsUrl = "https://dalink.to/limpar1"
+private const val FlowsealFundingUrl = "$OriginalProjectUrl/blob/main/docs/EN/Funding.md"
 
 private val DonateActionButtonColor = Color(0xFF00AEA5)
 
@@ -129,6 +133,7 @@ fun InfoTab(settingsStore: SettingsStore) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showHelpDialog by remember { mutableStateOf(false) }
+    var showDonateDialog by rememberSaveable { mutableStateOf(false) }
     var actionsExpanded by rememberSaveable { mutableStateOf(true) }
     var projectExpanded by rememberSaveable { mutableStateOf(true) }
     var isCheckingUpdates by remember { mutableStateOf(false) }
@@ -200,7 +205,7 @@ fun InfoTab(settingsStore: SettingsStore) {
             )
         }
 
-            InfoHeroCard(onSupportClick = { openUrlInBrowser(context, DeveloperProfileUrl) })
+            InfoHeroCard(onSupportClick = { showDonateDialog = true })
 
             ExpandableSectionCard(
             title = stringResource(R.string.actions),
@@ -417,6 +422,10 @@ fun InfoTab(settingsStore: SettingsStore) {
 
         }
 
+    }
+
+    if (showDonateDialog) {
+        DonateDialog(onDismiss = { showDonateDialog = false })
     }
 
     pendingManualRelease?.let { release ->
@@ -1058,6 +1067,112 @@ private fun buildSupportReport(
         appendLine(context.getString(R.string.report_recent_errors))
         append(errorsBlock)
     }.trim()
+}
+
+@Composable
+private fun DonateDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 10.dp,
+            shadowElevation = 14.dp,
+            modifier = Modifier.fillMaxWidth(0.92f)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.donate_developers),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilledTonalIconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.close)
+                        )
+                    }
+                }
+
+                DonateSection(
+                    title = stringResource(R.string.donate_android_author),
+                    buttonColor = Color(0xFFFFB62C),
+                    contentColor = Color(0xFF211500),
+                    onClick = { openUrlInBrowser(context, DonationAlertsUrl) }
+                ) {
+                    Text(
+                        text = stringResource(R.string.donation_alerts),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+
+                DonateSection(
+                    title = stringResource(R.string.donate_original_author),
+                    buttonColor = Color(0xFFFF8A24),
+                    contentColor = Color.White,
+                    onClick = { openUrlInBrowser(context, FlowsealFundingUrl) }
+                ) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_crypto_wordmark),
+                        contentDescription = "Crypto",
+                        tint = Color.Unspecified,
+                        modifier = Modifier.width(138.dp).height(24.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DonateSection(
+    title: String,
+    buttonColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    buttonContent: @Composable RowScope.() -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center
+        )
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth().height(62.dp),
+            shape = RoundedCornerShape(22.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = buttonColor,
+                contentColor = contentColor
+            ),
+            content = buttonContent
+        )
+    }
 }
 
 @Composable

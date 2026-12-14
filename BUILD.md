@@ -31,4 +31,4 @@ cargo ndk -t armeabi-v7a -p 21 -o app/src/main/jniLibs build --locked --release
 
 Для закрытого репозитория кнопка **«Релизы на GitHub»** открывает страницу релизов в браузере. Если репозиторий станет публичным, автоматическую проверку можно включить параметром Gradle `-PpublicUpdateChecks=true`.
 
-Кнопка **«Поддержать развитие»** скрыта по умолчанию. Её можно включить параметром Gradle `-PshowSupportButton=true`.
+Кнопку **«Поддержать развитие»** можно скрыть параметром Gradle `-PshowSupportButton=false`.

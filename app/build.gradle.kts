@@ -22,7 +22,7 @@ android {
         buildConfigField(
             "boolean",
             "SHOW_SUPPORT_BUTTON",
-            providers.gradleProperty("showSupportButton").orElse("false").get().toBoolean().toString()
+            providers.gradleProperty("showSupportButton").orElse("true").get().toBoolean().toString()
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

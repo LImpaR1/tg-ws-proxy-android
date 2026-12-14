@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">Telegram WS Proxy</string>
+    <string name="app_name">TG WS Proxy · LImpaR</string>
+    <string name="cf_http">Cloudflare over HTTP (port 80)</string>
+    <string name="cf_http_description">The connection to Cloudflare uses no TLS.</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_connected">Connected</string>
     <string name="status_disconnected">Disconnected</string>
@@ -49,13 +51,18 @@
     <string name="help">Help</string>
     <string name="help_subtitle">Brief notes about Cloudflare, WS pool, manual DCs, and slow startup</string>
     <string name="check_updates">Check for updates</string>
+    <string name="github_releases">GitHub releases</string>
+    <string name="installed_version">Installed version %1$s</string>
     <string name="update_check_failed_short">Could not check</string>
     <string name="update_check_failed_known">Could not check. Last known version: %1$s</string>
     <string name="update_check_failed">Could not check for updates</string>
     <string name="update_already_latest">You already have the latest version: %1$s</string>
     <string name="about_project">About the project</string>
-    <string name="android_author">Android version author</string>
-    <string name="android_author_subtitle">GitHub profile amurcanov</string>
+    <string name="android_author">Author of this Android build</string>
+    <string name="android_author_subtitle">LImpaR Fork</string>
+    <string name="fork_badge">LImpaR Fork</string>
+    <string name="upstream_android">Upstream Android fork</string>
+    <string name="upstream_android_subtitle">Android version by amurcanov</string>
     <string name="android_fork_repo">Android fork repository</string>
     <string name="android_fork_repo_subtitle">Source code and releases for this app</string>
     <string name="original_tg_ws_proxy">Original tg-ws-proxy</string>

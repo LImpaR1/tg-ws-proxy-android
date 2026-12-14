@@ -10,10 +10,20 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.amurcanov.tgwsproxy"
+        applicationId = "io.github.limpar1.tgwsproxy"
         targetSdk = 35
-        versionCode = 123
-        versionName = "1.2.3"
+        versionCode = 1
+        versionName = "0.1"
+        buildConfigField(
+            "boolean",
+            "PUBLIC_UPDATE_CHECKS",
+            providers.gradleProperty("publicUpdateChecks").orElse("false").get().toBoolean().toString()
+        )
+        buildConfigField(
+            "boolean",
+            "SHOW_SUPPORT_BUTTON",
+            providers.gradleProperty("showSupportButton").orElse("false").get().toBoolean().toString()
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -100,8 +110,7 @@ android {
                 signingConfig = signingConfigs.getByName("release")
                 println("✅ Signing config applied: ${resolvedFile.absolutePath}")
             } else {
-                println("⚠️ WARNING: Keystore not found, using debug signing")
-                println("   Looked for: ${resolvedFile?.absolutePath ?: keyFile}")
+                println("Release signing is not configured. Sign the release APK before distribution.")
             }
         }
     }

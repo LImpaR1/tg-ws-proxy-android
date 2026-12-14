@@ -1369,7 +1369,6 @@ where
     let use_cf = CFPROXY_ENABLED.load(Ordering::Relaxed) && !is_test;
     let worker_domains = CF_WORKER_DOMAINS.read().clone();
     let ws_path = ws_path_for(is_test);
-    let secure_port = if DISABLE_SECURE.load(Ordering::Relaxed) { 80 } else { 443 };
     let use_worker = !worker_domains.is_empty() && !fallback_dst.is_empty() && !is_test;
 
     // Шаг 1: worker-ws (без halves) — порт _cfproxy_worker_fallback.
@@ -1478,15 +1477,16 @@ where
 
     // Шаг 3: tcp.
     if !fallback_dst.is_empty() {
+        let port = 443;
         linfo!(
             "[{}] DC{}{} -> TCP fallback to {}:{}",
-            label, dc, m_tag, fallback_dst, secure_port
+            label, dc, m_tag, fallback_dst, port
         );
         return tcp_fallback(
             conn_read,
             conn_write,
             &fallback_dst,
-            secure_port,
+            port,
             relay_init,
             label,
             (
@@ -1872,7 +1872,7 @@ async fn serve_core<R, W>(
         for domain in &domains {
             let url = format!("wss://{}{} via {}", domain, ws_path, target);
             linfo!("[{}] DC{}{} -> {}", label, dc, m_tag, url);
-            match ws_connect_full_opts(&target, domain, ws_path, ws_timeout, None, None).await {
+            match ws_connect_direct(&target, domain, ws_path, ws_timeout).await {
                 Ok(ws) => {
                     all_redirects = false;
                     ws_opt = Some(ws);
@@ -2093,7 +2093,7 @@ pub async fn connect_direct_ws(
     let mut all_redirects = true;
 
     for dom in domains {
-        match ws_connect_full_opts(target, dom, ws_path, timeout, None, None).await {
+        match ws_connect_direct(target, dom, ws_path, timeout).await {
             Ok(ws) => return (Some(ws), ws_failed_redirect, false),
             Err(WsError::Handshake(h)) => {
                 STATS.ws_errors.fetch_add(1, Ordering::Relaxed);
@@ -2156,7 +2156,12 @@ pub async fn run_proxy(
         }
     }
     if CFPROXY_ENABLED.load(Ordering::Relaxed) {
-        linfo!("  CF proxy:      enabled");
+        let transport = if DISABLE_SECURE.load(Ordering::Relaxed) {
+            "WS/80"
+        } else {
+            "WSS/443"
+        };
+        linfo!("  CF proxy:      enabled ({})", transport);
     }
     if !CF_WORKER_DOMAINS.read().is_empty() {
         linfo!(

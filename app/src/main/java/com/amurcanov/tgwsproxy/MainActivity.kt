@@ -199,7 +199,9 @@ fun MainContent(settingsStore: SettingsStore) {
     }
 
     LaunchedEffect(updateCheckIntervalHours, updateLastCheckAt) {
-        if (updateCheckIntervalHours == UPDATE_CHECK_NEVER) return@LaunchedEffect
+        if (!BuildConfig.PUBLIC_UPDATE_CHECKS || updateCheckIntervalHours == UPDATE_CHECK_NEVER) {
+            return@LaunchedEffect
+        }
 
         val intervalMillis = updateIntervalHoursToMillis(updateCheckIntervalHours)
             ?: updateIntervalHoursToMillis(DEFAULT_UPDATE_CHECK_INTERVAL_HOURS)

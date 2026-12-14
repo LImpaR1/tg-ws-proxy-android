@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">Telegram WS Proxy</string>
+    <string name="app_name">TG WS Proxy · LImpaR</string>
+    <string name="cf_http">Cloudflare через HTTP (порт 80)</string>
+    <string name="cf_http_description">На участке до Cloudflare не используется TLS.</string>
     <string name="status_connecting">Подключение</string>
     <string name="status_connected">Подключено</string>
     <string name="status_disconnected">Отключено</string>
@@ -49,13 +51,18 @@
     <string name="help">Справка</string>
     <string name="help_subtitle">Коротко про Cloudflare, пул WS, ручные DC и долгий запуск</string>
     <string name="check_updates">Проверить обновления</string>
+    <string name="github_releases">Релизы на GitHub</string>
+    <string name="installed_version">Установлена версия %1$s</string>
     <string name="update_check_failed_short">Не удалось проверить</string>
     <string name="update_check_failed_known">Не удалось проверить. Последняя известная версия: %1$s</string>
     <string name="update_check_failed">Не удалось проверить обновления</string>
     <string name="update_already_latest">У вас уже последняя версия: %1$s</string>
     <string name="about_project">О проекте</string>
-    <string name="android_author">Автор Android-версии</string>
-    <string name="android_author_subtitle">GitHub профиль amurcanov</string>
+    <string name="android_author">Автор этой Android-сборки</string>
+    <string name="android_author_subtitle">LImpaR Fork</string>
+    <string name="fork_badge">LImpaR Fork</string>
+    <string name="upstream_android">Исходный Android-форк</string>
+    <string name="upstream_android_subtitle">Android-версия от amurcanov</string>
     <string name="android_fork_repo">Репозиторий Android-форка</string>
     <string name="android_fork_repo_subtitle">Исходники и релизы этого приложения</string>
     <string name="original_tg_ws_proxy">Оригинальный tg-ws-proxy</string>

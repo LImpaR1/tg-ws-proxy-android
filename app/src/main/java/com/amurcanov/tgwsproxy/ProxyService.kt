@@ -7,8 +7,12 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.util.Log
 import android.widget.Toast
@@ -32,6 +36,28 @@ class ProxyService : Service() {
     @Volatile
     private var stopInProgress = false
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val networkHandler = Handler(Looper.getMainLooper())
+    private var networkMonitor: ConnectivityManager? = null
+    private var lastDefaultNetwork: Network? = null
+    private val restartAfterNetworkChange = Runnable {
+        if (_isVerifiedRunning.value && !stopInProgress) {
+            Log.i("TgWsProxy", "Default network changed, reconnecting proxy")
+            restartProxy()
+        }
+    }
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            networkHandler.post {
+                if (networkMonitor == null) return@post
+                val previous = lastDefaultNetwork
+                lastDefaultNetwork = network
+                if (previous != null && previous != network) {
+                    networkHandler.removeCallbacks(restartAfterNetworkChange)
+                    networkHandler.postDelayed(restartAfterNetworkChange, 600L)
+                }
+            }
+        }
+    }
 
     // Saved intent extras for restart on kill / onTaskRemoved
     private var lastBindIp: String = "127.0.0.1"
@@ -39,6 +65,7 @@ class ProxyService : Service() {
     private var lastIps: String = ""
     private var lastPoolSize: Int = 4
     private var lastCfEnabled: Boolean = true
+    private var lastCfHttp: Boolean = false
     private var lastCfPriority: Boolean = true
     private var lastCfDomain: String = ""
     private var lastSecretKey: String = ""
@@ -52,6 +79,7 @@ class ProxyService : Service() {
         const val EXTRA_IPS = "EXTRA_IPS"
         const val EXTRA_POOL_SIZE = "EXTRA_POOL_SIZE"
         const val EXTRA_CFPROXY_ENABLED = "EXTRA_CFPROXY_ENABLED"
+        const val EXTRA_CF_HTTP = "EXTRA_CF_HTTP"
         const val EXTRA_CFPROXY_PRIORITY = "EXTRA_CFPROXY_PRIORITY"
         const val EXTRA_CFPROXY_DOMAIN = "EXTRA_CFPROXY_DOMAIN"
         const val EXTRA_SECRET_KEY = "EXTRA_SECRET_KEY"
@@ -78,6 +106,15 @@ class ProxyService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val manager = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+            try {
+                manager.registerDefaultNetworkCallback(networkCallback)
+                networkMonitor = manager
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Failed to monitor default network", e)
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -89,10 +126,11 @@ class ProxyService : Service() {
                 val ips = intent.getStringExtra(EXTRA_IPS) ?: ""
                 val poolSize = intent.getIntExtra(EXTRA_POOL_SIZE, 4)
                 val cfEnabled = intent.getBooleanExtra(EXTRA_CFPROXY_ENABLED, true)
+                val cfHttp = intent.getBooleanExtra(EXTRA_CF_HTTP, false)
                 val cfPriority = intent.getBooleanExtra(EXTRA_CFPROXY_PRIORITY, true)
                 val cfDomain = intent.getStringExtra(EXTRA_CFPROXY_DOMAIN) ?: ""
                 val secretKey = intent.getStringExtra(EXTRA_SECRET_KEY) ?: ""
-                startProxy(bindIp, port, ips, poolSize, cfEnabled, cfPriority, cfDomain, secretKey)
+                startProxy(bindIp, port, ips, poolSize, cfEnabled, cfHttp, cfPriority, cfDomain, secretKey)
             }
             ACTION_STOP -> {
                 stopProxy()
@@ -105,7 +143,8 @@ class ProxyService : Service() {
                 // If we had saved params, try to restart
                 if (lastPort > 0 && lastSecretKey.isNotEmpty()) {
                     Log.w(TAG, "Service restarted by system, re-starting proxy")
-                    startProxy(lastBindIp, lastPort, lastIps, lastPoolSize, lastCfEnabled, lastCfPriority, lastCfDomain, lastSecretKey)
+                    startProxy(lastBindIp, lastPort, lastIps, lastPoolSize,
+                        lastCfEnabled, lastCfHttp, lastCfPriority, lastCfDomain, lastSecretKey)
                 } else {
                     stopSelf()
                 }
@@ -131,7 +170,7 @@ class ProxyService : Service() {
 
 
     private fun startProxy(bindIp: String, port: Int, ips: String, poolSize: Int = 4,
-                           cfEnabled: Boolean = true, cfPriority: Boolean = true,
+                           cfEnabled: Boolean = true, cfHttp: Boolean = false, cfPriority: Boolean = true,
                            cfDomain: String = "", secretKey: String = "") {
         if (_isRunning.value || stopInProgress) return
         _isVerifiedRunning.value = false
@@ -142,6 +181,7 @@ class ProxyService : Service() {
         lastIps = ips
         lastPoolSize = poolSize
         lastCfEnabled = cfEnabled
+        lastCfHttp = cfHttp
         lastCfPriority = cfPriority
         lastCfDomain = cfDomain
         lastSecretKey = secretKey
@@ -163,7 +203,7 @@ class ProxyService : Service() {
         acquireWakeLock()
         stopInProgress = false
         
-        // Start Go proxy in a separate thread with error handling
+        // Start the native proxy on its own thread.
         Thread({
             val canObtainPort = isPortAvailable(bindIp, port)
             if (!canObtainPort) {
@@ -180,6 +220,7 @@ class ProxyService : Service() {
                 NativeProxy.setPoolSize(poolSize)
                 NativeProxy.setCfProxyCacheDir(cacheDir.absolutePath)
                 NativeProxy.setCfProxyConfig(cfEnabled, cfPriority, cfDomain)
+                NativeProxy.setDisableSecure(cfEnabled && cfHttp)
                 val result = NativeProxy.startProxy(bindIp, port, ips, secretKey, 1)
                 if (result == 0) {
                     serviceScope.launch {
@@ -262,14 +303,14 @@ class ProxyService : Service() {
     }
 
     private fun restartProxy() {
-        if (restartJob?.isActive == true) return
+        if (stopInProgress || restartJob?.isActive == true) return
         if (lastPort <= 0 || lastSecretKey.isEmpty()) {
             Log.w(TAG, "Restart requested without saved proxy configuration")
             return
         }
 
         restartJob = serviceScope.launch {
-            Log.i(TAG, "Restarting proxy from notification")
+            Log.i(TAG, "Restarting proxy")
             updateNotification(getString(R.string.notification_restarting), force = true)
 
             statsJob?.cancel()
@@ -286,6 +327,7 @@ class ProxyService : Service() {
                 ips = lastIps,
                 poolSize = lastPoolSize,
                 cfEnabled = lastCfEnabled,
+                cfHttp = lastCfHttp,
                 cfPriority = lastCfPriority,
                 cfDomain = lastCfDomain,
                 secretKey = lastSecretKey
@@ -501,6 +543,10 @@ class ProxyService : Service() {
     }
 
     override fun onDestroy() {
+        val manager = networkMonitor
+        networkMonitor = null
+        manager?.unregisterNetworkCallback(networkCallback)
+        networkHandler.removeCallbacksAndMessages(null)
         restartJob?.cancel()
         restartJob = null
         statsJob?.cancel()

@@ -836,14 +836,14 @@ pub async fn ws_connect_once_full(
     handshake_tls(read_half, write_half, domain, path, timeout).await
 }
 
-// wsConnect: пытается ip, при необходимости резолвит DoH
-pub async fn ws_connect(
+// Direct Telegram WebSockets always use TLS, independently of the Cloudflare setting.
+pub async fn ws_connect_direct(
     ip: &str,
     domain: &str,
     path: &str,
     timeout: f64,
 ) -> Result<RawWebSocket, WsError> {
-    ws_connect_full_opts(ip, domain, path, timeout, None, None).await
+    ws_connect_full_opts(ip, domain, path, timeout, None, Some(true)).await
 }
 
 pub async fn ws_connect_full_opts(

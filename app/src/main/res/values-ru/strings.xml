@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">TGVS Proxy</string>
+    <string name="app_name">TG WS Proxy</string>
     <string name="cf_http">Cloudflare через HTTP (порт 80)</string>
     <string name="cf_http_description">На участке до Cloudflare не используется TLS.</string>
     <string name="status_connecting">Подключение</string>

@@ -12,7 +12,7 @@ android {
     defaultConfig {
         applicationId = "io.github.limpar1.tgwsproxy"
         targetSdk = 35
-        versionCode = 4
+        versionCode = 5
         versionName = "0.1"
         buildConfigField(
             "boolean",
